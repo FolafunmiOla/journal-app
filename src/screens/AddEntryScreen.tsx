@@ -8,11 +8,13 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
+  Alert,
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { JournalContext } from '../context/JournalContext';
 import { RootStackParamList } from '../components/Navigation';
+import { useJournalEntry, useLocalStorage } from '../hooks';
 
 type AddEntryScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'AddEntry'>;
 type AddEntryScreenRouteProp = RouteProp<RootStackParamList, 'AddEntry'>;
@@ -30,13 +32,28 @@ const AddEntryScreen: React.FC = () => {
   const navigation = useNavigation<AddEntryScreenNavigationProp>();
   const route = useRoute<AddEntryScreenRouteProp>();
   const { addEntry, updateEntry, getEntry } = useContext(JournalContext);
+  
+  // 🚀 Using our custom hooks!
+  const { createEntry, updateEntry: updateEntryHook, isLoading, error, clearError } = useJournalEntry();
+  const [formData, setFormData] = useLocalStorage('draftEntry', {
+    title: '',
+    content: '',
+    mood: undefined as typeof MOODS[number] | undefined
+  });
 
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
-  const [mood, setMood] = useState<typeof MOODS[number] | undefined>(undefined);
+  const [title, setTitle] = useState(formData.title);
+  const [content, setContent] = useState(formData.content);
+  const [mood, setMood] = useState<typeof MOODS[number] | undefined>(formData.mood);
 
   const entryId = route.params?.entryId;
   const isEditing = !!entryId;
+
+  // Auto-save draft as user types
+  useEffect(() => {
+    if (!isEditing) {
+      setFormData({ title, content, mood });
+    }
+  }, [title, content, mood, isEditing, setFormData]);
 
   useEffect(() => {
     if (isEditing && entryId) {
@@ -47,21 +64,41 @@ const AddEntryScreen: React.FC = () => {
         setMood(entry.mood);
       }
     }
-  }, [isEditing, entryId]);
+  }, [isEditing, entryId, getEntry]);
 
-  const handleSave = () => {
-    if (!title.trim() || !content.trim()) {
-      alert('Please fill in both title and content');
+  const handleSave = async () => {
+    clearError();
+    
+    if (!mood) {
+      Alert.alert('Mood Required', 'Please select how you\'re feeling');
       return;
     }
 
+    let success = false;
+
     if (isEditing && entryId) {
-      updateEntry(entryId, { title, content, mood });
+      success = await updateEntryHook(entryId, { title, content, mood });
     } else {
-      addEntry({ title, content, mood });
+      const newEntry = await createEntry(title, content, mood);
+      success = !!newEntry;
+      
+      // Clear draft after successful creation
+      if (success) {
+        setFormData({ title: '', content: '', mood: undefined });
+      }
     }
 
-    navigation.goBack();
+    if (success) {
+      // Refresh the context (you might want to improve this)
+      if (isEditing) {
+        updateEntry(entryId, { title, content, mood });
+      } else {
+        addEntry({ title, content, mood });
+      }
+      navigation.goBack();
+    } else if (error) {
+      Alert.alert('Error', error);
+    }
   };
 
   return (
@@ -109,9 +146,18 @@ const AddEntryScreen: React.FC = () => {
             placeholderTextColor="#C7C7CC"
           />
 
-          <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
+          <TouchableOpacity 
+            style={[styles.saveButton, isLoading && styles.saveButtonDisabled]}
+            onPress={handleSave}
+            disabled={isLoading}
+          >
             <Text style={styles.saveButtonText}>
-              {isEditing ? 'Update Entry' : 'Save Entry'}
+              {isLoading 
+                ? 'Saving...' 
+                : isEditing 
+                  ? 'Update Entry' 
+                  : 'Save Entry'
+              }
             </Text>
           </TouchableOpacity>
         </View>
@@ -198,6 +244,10 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 18,
     fontWeight: '600',
+  },
+  saveButtonDisabled: {
+    backgroundColor: '#8E8E93',
+    opacity: 0.6,
   },
 });
 

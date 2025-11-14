@@ -10,7 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { JournalContext } from '../context/JournalContext';
 import { StorageService } from '../utils/storage';
-import Constants from 'expo-constants';
+import { getAppVersion } from '../utils/version';
 
 const SettingsScreen: React.FC = () => {
   const { entries } = useContext(JournalContext);
@@ -66,7 +66,7 @@ const SettingsScreen: React.FC = () => {
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>Version</Text>
             <Text style={styles.infoValue}>
-              {Constants.expoConfig?.version || '1.0.0'}
+              {getAppVersion()}
             </Text>
           </View>
           <View style={styles.divider} />

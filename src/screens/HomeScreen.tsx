@@ -1,4 +1,4 @@
-import React, { useContext } from 'react';
+import React, { useContext, useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   FlatList,
   TouchableOpacity,
   Alert,
+  TextInput,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -13,12 +14,39 @@ import { Ionicons } from '@expo/vector-icons';
 import { JournalContext } from '../context/JournalContext';
 import { JournalEntry } from '../types';
 import { RootStackParamList } from '../components/Navigation';
+import { useDebounce, useLocalStorage } from '../hooks';
 
 type HomeScreenNavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 const HomeScreen: React.FC = () => {
   const navigation = useNavigation<HomeScreenNavigationProp>();
   const { entries, deleteEntry } = useContext(JournalContext);
+  
+  // 🚀 Using our custom hooks for search!
+  const [searchTerm, setSearchTerm] = useState('');
+  const [recentSearches, setRecentSearches] = useLocalStorage<string[]>('recentSearches', []);
+  const debouncedSearchTerm = useDebounce(searchTerm, 300);
+
+  // Filter entries based on debounced search term
+  const filteredEntries = useMemo(() => {
+    if (!debouncedSearchTerm.trim()) {
+      return entries;
+    }
+
+    const term = debouncedSearchTerm.toLowerCase();
+    return entries.filter(entry => 
+      entry.title.toLowerCase().includes(term) ||
+      entry.content.toLowerCase().includes(term) ||
+      entry.mood?.toLowerCase().includes(term)
+    );
+  }, [entries, debouncedSearchTerm]);
+
+  // Save search term when user actually searches
+  React.useEffect(() => {
+    if (debouncedSearchTerm.trim() && !recentSearches.includes(debouncedSearchTerm)) {
+      setRecentSearches(prev => [debouncedSearchTerm, ...prev.slice(0, 4)]); // Keep only 5 recent searches
+    }
+  }, [debouncedSearchTerm, recentSearches, setRecentSearches]);
 
   const formatDate = (date: Date) => {
     return date.toLocaleDateString('en-US', {
@@ -82,7 +110,31 @@ const HomeScreen: React.FC = () => {
 
   return (
     <View style={styles.container}>
-      {entries.length === 0 ? (
+      {/* 🚀 Search Input with Debounce */}
+      <View style={styles.searchContainer}>
+        <Ionicons name="search" size={20} color="#8E8E93" style={styles.searchIcon} />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search your journal..."
+          value={searchTerm}
+          onChangeText={setSearchTerm}
+          placeholderTextColor="#8E8E93"
+        />
+        {searchTerm.length > 0 && (
+          <TouchableOpacity onPress={() => setSearchTerm('')}>
+            <Ionicons name="close-circle" size={20} color="#8E8E93" />
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {/* Show search results count */}
+      {debouncedSearchTerm.trim() && (
+        <Text style={styles.searchResultsText}>
+          Found {filteredEntries.length} entries
+        </Text>
+      )}
+
+      {filteredEntries.length === 0 ? (
         <View style={styles.emptyState}>
           <Ionicons name="book-outline" size={64} color="#C7C7CC" />
           <Text style={styles.emptyText}>No journal entries yet</Text>
@@ -92,7 +144,7 @@ const HomeScreen: React.FC = () => {
         </View>
       ) : (
         <FlatList
-          data={entries.sort((a, b) => b.date.getTime() - a.date.getTime())}
+          data={filteredEntries.sort((a, b) => b.date.getTime() - a.date.getTime())}
           renderItem={renderEntry}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContainer}
@@ -195,6 +247,35 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 6,
     elevation: 8,
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'white',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    margin: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  searchIcon: {
+    marginRight: 12,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 16,
+    color: '#3C3C43',
+  },
+  searchResultsText: {
+    fontSize: 14,
+    color: '#8E8E93',
+    textAlign: 'center',
+    marginHorizontal: 16,
+    marginBottom: 8,
   },
 });
 
