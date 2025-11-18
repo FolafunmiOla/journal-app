@@ -14,7 +14,8 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { JournalContext } from '../context/JournalContext';
 import { RootStackParamList } from '../components/Navigation';
-import { useJournalEntry, useLocalStorage } from '../hooks';
+import { useJournalEntry, useLocalStorage, useTheme } from '../hooks';
+import { Input, Button } from '../components';
 
 type AddEntryScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'AddEntry'>;
 type AddEntryScreenRouteProp = RouteProp<RootStackParamList, 'AddEntry'>;
@@ -32,6 +33,7 @@ const AddEntryScreen: React.FC = () => {
   const navigation = useNavigation<AddEntryScreenNavigationProp>();
   const route = useRoute<AddEntryScreenRouteProp>();
   const { addEntry, updateEntry, getEntry } = useContext(JournalContext);
+  const { theme } = useTheme();
   
   // 🚀 Using our custom hooks!
   const { createEntry, updateEntry: updateEntryHook, isLoading, error, clearError } = useJournalEntry();
@@ -53,7 +55,7 @@ const AddEntryScreen: React.FC = () => {
     if (!isEditing) {
       setFormData({ title, content, mood });
     }
-  }, [title, content, mood, isEditing, setFormData]);
+  }, [title, content, mood, isEditing, setFormData]); // ← Now safe because setFormData is memoized!
 
   useEffect(() => {
     if (isEditing && entryId) {
@@ -66,100 +68,82 @@ const AddEntryScreen: React.FC = () => {
     }
   }, [isEditing, entryId, getEntry]);
 
-  const handleSave = async () => {
-    clearError();
+  const handleSave = () => {
+    if (!title.trim() || !content.trim()) {
+      Alert.alert('Error', 'Please fill in both title and content');
+      return;
+    }
     
     if (!mood) {
       Alert.alert('Mood Required', 'Please select how you\'re feeling');
       return;
     }
 
-    let success = false;
-
     if (isEditing && entryId) {
-      success = await updateEntryHook(entryId, { title, content, mood });
+      updateEntry(entryId, { title, content, mood });
     } else {
-      const newEntry = await createEntry(title, content, mood);
-      success = !!newEntry;
-      
+      addEntry({ title, content, mood });
       // Clear draft after successful creation
-      if (success) {
-        setFormData({ title: '', content: '', mood: undefined });
-      }
+      setFormData({ title: '', content: '', mood: undefined });
     }
 
-    if (success) {
-      // Refresh the context (you might want to improve this)
-      if (isEditing) {
-        updateEntry(entryId, { title, content, mood });
-      } else {
-        addEntry({ title, content, mood });
-      }
-      navigation.goBack();
-    } else if (error) {
-      Alert.alert('Error', error);
-    }
+    navigation.goBack();
   };
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: theme.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={100}
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.formContainer}>
-          <Text style={styles.label}>Title</Text>
-          <TextInput
-            style={styles.titleInput}
+          <Input
+            label="Title"
             placeholder="What's on your mind?"
             value={title}
             onChangeText={setTitle}
-            placeholderTextColor="#C7C7CC"
+            icon="create"
+            required
           />
 
-          <Text style={styles.label}>How are you feeling?</Text>
+          <Text style={[styles.label, { color: theme.text }]}>How are you feeling?</Text>
           <View style={styles.moodContainer}>
             {MOODS.map((m) => (
               <TouchableOpacity
                 key={m}
                 style={[
                   styles.moodButton,
-                  mood === m && styles.moodButtonSelected,
+                  { backgroundColor: theme.surface, borderColor: theme.border },
+                  mood === m && [styles.moodButtonSelected, { borderColor: theme.primary, backgroundColor: theme.primaryLight + '30' }],
                 ]}
                 onPress={() => setMood(mood === m ? undefined : m)}
               >
                 <Text style={styles.moodEmoji}>{MOOD_EMOJIS[m]}</Text>
-                <Text style={styles.moodLabel}>{m}</Text>
+                <Text style={[styles.moodLabel, { color: theme.text }]}>{m}</Text>
               </TouchableOpacity>
             ))}
           </View>
 
-          <Text style={styles.label}>Your Entry</Text>
-          <TextInput
-            style={styles.contentInput}
+          <Input
+            label="Your Entry"
             placeholder="Write your thoughts here..."
             value={content}
             onChangeText={setContent}
             multiline
-            textAlignVertical="top"
-            placeholderTextColor="#C7C7CC"
+            style={{ minHeight: 200, textAlignVertical: 'top' }}
+            required
           />
 
-          <TouchableOpacity 
-            style={[styles.saveButton, isLoading && styles.saveButtonDisabled]}
+          <Button
+            variant="primary"
+            size="large"
+            fullWidth
             onPress={handleSave}
-            disabled={isLoading}
+            isLoading={isLoading}
           >
-            <Text style={styles.saveButtonText}>
-              {isLoading 
-                ? 'Saving...' 
-                : isEditing 
-                  ? 'Update Entry' 
-                  : 'Save Entry'
-              }
-            </Text>
-          </TouchableOpacity>
+            {isEditing ? 'Update Entry' : 'Save Entry'}
+          </Button>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -169,7 +153,7 @@ const AddEntryScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F2F2F7',
+    // backgroundColor moved to inline style with theme
   },
   scrollContent: {
     flexGrow: 1,
@@ -180,17 +164,17 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#3C3C43',
+    // color moved to inline style with theme
     marginBottom: 8,
     marginTop: 16,
   },
   titleInput: {
-    backgroundColor: 'white',
+    // backgroundColor moved to inline (handled by Input component)
     borderRadius: 12,
     padding: 16,
     fontSize: 18,
     borderWidth: 1,
-    borderColor: '#E5E5EA',
+    // borderColor moved to inline (handled by Input component)
   },
   moodContainer: {
     flexDirection: 'row',
@@ -198,17 +182,15 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   moodButton: {
-    backgroundColor: 'white',
+    // backgroundColor and borderColor moved to inline style with theme
     borderRadius: 12,
     padding: 12,
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: '#E5E5EA',
     minWidth: 70,
   },
   moodButtonSelected: {
-    borderColor: '#007AFF',
-    backgroundColor: '#E3F2FF',
+    // borderColor and backgroundColor moved to inline style with theme
   },
   moodEmoji: {
     fontSize: 28,
@@ -216,7 +198,7 @@ const styles = StyleSheet.create({
   },
   moodLabel: {
     fontSize: 12,
-    color: '#3C3C43',
+    // color moved to inline style with theme
     textTransform: 'capitalize',
   },
   contentInput: {

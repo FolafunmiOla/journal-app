@@ -6,8 +6,9 @@
     "generate-version": "node -e \"const fs=require('fs'),pkg=require('./package.json'); fs.writeFileSync('src/utils/version.ts', 'export const getAppVersion = () => \\'' + pkg.version + '\\';\\nexport const APP_VERSION = \\'' + pkg.version + '\\';')\"",
     "generate-exports": "node -e \"const fs=require('fs'),path=require('path'); const utilsDir='src/utils'; const files=fs.readdirSync(utilsDir).filter(f=>f.endsWith('.ts')&&f!=='index.ts'); const exports=files.map(f=>'export * from \\'./' + f.replace('.ts','') + '\\';').join('\\n'); fs.writeFileSync(path.join(utilsDir,'index.ts'),exports);\"",
     "generate-hooks": "node -e \"const fs=require('fs'),path=require('path'); const hooksDir='src/hooks'; if(fs.existsSync(hooksDir)){const files=fs.readdirSync(hooksDir).filter(f=>f.endsWith('.ts')&&f!=='index.ts'); const exports=files.map(f=>'export * from \\'./' + f.replace('.ts','') + '\\';').join('\\n'); fs.writeFileSync(path.join(hooksDir,'index.ts'),exports);}\"",
-    "prebuild": "npm run generate-version && npm run generate-exports && npm run generate-hooks",
-    "prestart": "npm run generate-version && npm run generate-exports && npm run generate-hooks",
+    "generate-components": "node -e \"const fs=require('fs'),path=require('path'); const compDir='src/components'; if(fs.existsSync(compDir)){const files=fs.readdirSync(compDir).filter(f=>f.endsWith('.tsx')&&f!=='Navigation.tsx'&&f!=='index.ts'); const exports=files.map(f=>'export * from \\'./' + f.replace('.tsx','') + '\\';').join('\\n'); fs.writeFileSync(path.join(compDir,'index.ts'),exports);}\"",
+    "prebuild": "npm run generate-version && npm run generate-exports && npm run generate-hooks && npm run generate-components",
+    "prestart": "npm run generate-version && npm run generate-exports && npm run generate-hooks && npm run generate-components",
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
@@ -25,8 +26,10 @@
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-native": "0.81.5",
+    "react-native-chart-kit": "^6.12.0",
     "react-native-safe-area-context": "^5.6.2",
     "react-native-screens": "~4.16.0",
+    "react-native-svg": "^15.15.0",
     "react-native-web": "^0.21.0"
   },
   "devDependencies": {

@@ -10,6 +10,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { JournalContext } from '../context/JournalContext';
+import { useTheme } from '../hooks';
 import { RootStackParamList } from '../components/Navigation';
 
 type EntryDetailScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'EntryDetail'>;
@@ -19,13 +20,14 @@ const EntryDetailScreen: React.FC = () => {
   const navigation = useNavigation<EntryDetailScreenNavigationProp>();
   const route = useRoute<EntryDetailScreenRouteProp>();
   const { getEntry } = useContext(JournalContext);
+  const { theme } = useTheme();
 
   const entry = getEntry(route.params.entryId);
 
   if (!entry) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.errorText}>Entry not found</Text>
+      <View style={[styles.container, { backgroundColor: theme.background }]}>
+        <Text style={[styles.errorText, { color: theme.textSecondary }]}>Entry not found</Text>
       </View>
     );
   }
@@ -52,31 +54,31 @@ const EntryDetailScreen: React.FC = () => {
   };
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.content}>
+    <ScrollView style={[styles.container, { backgroundColor: theme.background }]}>
+      <View style={[styles.content, { backgroundColor: theme.surface, shadowColor: theme.cardShadow }]}>
         <View style={styles.header}>
-          <Text style={styles.title}>{entry.title}</Text>
+          <Text style={[styles.title, { color: theme.text }]}>{entry.title}</Text>
           <TouchableOpacity
             onPress={() => navigation.navigate('AddEntry', { entryId: entry.id })}
             style={styles.editButton}
           >
-            <Ionicons name="pencil" size={20} color="#007AFF" />
+            <Ionicons name="pencil" size={20} color={theme.primary} />
           </TouchableOpacity>
         </View>
 
         <View style={styles.metaContainer}>
-          <Text style={styles.date}>{formatDate(entry.date)}</Text>
+          <Text style={[styles.date, { color: theme.textSecondary }]}>{formatDate(entry.date)}</Text>
           {entry.mood && (
-            <View style={styles.moodBadge}>
+            <View style={[styles.moodBadge, { backgroundColor: theme.background }]}>
               <Text style={styles.moodEmoji}>{getMoodEmoji(entry.mood)}</Text>
-              <Text style={styles.moodText}>{entry.mood}</Text>
+              <Text style={[styles.moodText, { color: theme.text }]}>{entry.mood}</Text>
             </View>
           )}
         </View>
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
 
-        <Text style={styles.contentText}>{entry.content}</Text>
+        <Text style={[styles.contentText, { color: theme.text }]}>{entry.content}</Text>
       </View>
     </ScrollView>
   );
@@ -85,14 +87,14 @@ const EntryDetailScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F2F2F7',
+    // backgroundColor moved to inline style with theme
   },
   content: {
     padding: 20,
-    backgroundColor: 'white',
+    // backgroundColor moved to inline style with theme
     margin: 16,
     borderRadius: 12,
-    shadowColor: '#000',
+    // shadowColor moved to inline style with theme
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -107,7 +109,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: '700',
-    color: '#000',
+    // color moved to inline style with theme
     flex: 1,
     marginRight: 12,
   },
@@ -122,12 +124,12 @@ const styles = StyleSheet.create({
   },
   date: {
     fontSize: 14,
-    color: '#8E8E93',
+    // color moved to inline style with theme
   },
   moodBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F2F2F7',
+    // backgroundColor moved to inline style with theme
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
@@ -138,22 +140,22 @@ const styles = StyleSheet.create({
   },
   moodText: {
     fontSize: 14,
-    color: '#3C3C43',
+    // color moved to inline style with theme
     textTransform: 'capitalize',
   },
   divider: {
     height: 1,
-    backgroundColor: '#E5E5EA',
+    // backgroundColor moved to inline style with theme
     marginBottom: 20,
   },
   contentText: {
     fontSize: 18,
     lineHeight: 28,
-    color: '#3C3C43',
+    // color moved to inline style with theme
   },
   errorText: {
     fontSize: 18,
-    color: '#8E8E93',
+    // color moved to inline style with theme
     textAlign: 'center',
     marginTop: 40,
   },
